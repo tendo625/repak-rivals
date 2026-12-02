@@ -1,0 +1,28 @@
+name: Verify batch install results
+on:
+  push:
+    branches: [verify/batch-install-results]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '8.0.x'
+      - name: Install Rust nightly
+        run: rustup toolchain install nightly-2026-11-13 --profile minimal
+      - name: Test the GUI and mixed install batch
+        run: cargo +nightly-2026-11-13 test --locked -p repak-gui
+      - name: Test the workspace
+        run: cargo +nightly-2026-11-13 test --locked --workspace
