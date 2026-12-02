@@ -1,0 +1,46 @@
+name: Verify legacy PAK tests
+on:
+  push:
+    branches: [verify/legacy-pak-tests]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 21
+    env:
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+      CARGO_INCREMENTAL: '0'
+      CARGO_TERM_COLOR: never
+    steps:
+      - name: Exercise Windows checkout line ending conversion
+        if: runner.os == 'Windows'
+        run: git config --global core.autocrlf true
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - name: Check fixture checkout bytes
+        shell: bash
+        run: |
+          git ls-files --eol repak/tests/pack/root/test.txt repak/tests/pack/root/directory/nested.txt
+          python -c 'from pathlib import Path; files = list(Path("repak/tests/pack").rglob("*.txt")); assert len(files) == 2 and all(b"\r\n" not in file.read_bytes() for file in files)'
+      - name: Install Rust
+        run: rustup toolchain install nightly-2026-11-13 --profile minimal
+      - name: Test the legacy PAK fixtures
+        run: cargo +nightly-2026-11-13 test --locked -p repak --test test
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libgtk-3-dev libwayland-dev libxkbcommon-dev
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '8.0.x'
+      - name: Test the full workspace
+        run: cargo +nightly-2026-11-13 test --locked --workspace
