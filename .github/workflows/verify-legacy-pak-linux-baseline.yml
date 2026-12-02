@@ -1,0 +1,32 @@
+name: Check upstream Linux GUI path tests
+on:
+  push:
+    branches: [verify/legacy-pak-linux-baseline]
+permissions:
+  contents: read
+jobs:
+  upstream:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    env:
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+      CARGO_INCREMENTAL: '0'
+      CARGO_TERM_COLOR: never
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 05e6b590b144b145c132e1ece231247253261cb4
+          submodules: recursive
+          persist-credentials: false
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libgtk-3-dev libwayland-dev libxkbcommon-dev
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '8.0.x'
+      - name: Install Rust
+        run: rustup toolchain install nightly-2026-11-13 --profile minimal
+      - name: Run unchanged GUI path tests on upstream
+        run: cargo +nightly-2026-11-13 test --locked -p repak-gui utils::paks_path_tests
