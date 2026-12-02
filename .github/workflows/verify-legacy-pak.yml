@@ -34,6 +34,13 @@ jobs:
         run: rustup toolchain install nightly-2026-11-13 --profile minimal
       - name: Test the legacy PAK fixtures
         run: cargo +nightly-2026-11-13 test --locked -p repak --test test
+      - name: Test an existing Windows checkout with CRLF fixture bytes
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          python -c 'from pathlib import Path; files = list(Path("repak/tests/pack").rglob("*.txt")); [file.write_bytes(file.read_bytes().replace(b"\n", b"\r\n")) for file in files]'
+          git ls-files --eol repak/tests/pack/root/test.txt repak/tests/pack/root/directory/nested.txt
+          cargo +nightly-2026-11-13 test --locked -p repak --test test
       - name: Install Linux build dependencies
         if: runner.os == 'Linux'
         run: |
