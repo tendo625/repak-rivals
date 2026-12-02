@@ -17,6 +17,7 @@ mod welcome;
 use crate::install_mod::install_mod_logic::iotoc::{
     convert_directory_to_iostore, to_legacy_uasset_fast_batch,
 };
+use crate::install_mod::install_mod_logic::{install_mods_in_viewport, InstallOutcome};
 use crate::install_mod::map_to_mods_internal;
 use crate::main_ui::{setup_custom_style, RepakModManager};
 use crate::utils::SkinEntry;
